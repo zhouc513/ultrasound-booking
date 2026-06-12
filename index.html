@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>孕期超声检查预约登记</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #fce4ec 0%, #f3e5f5 50%, #e8eaf6 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 20px;
+            padding: 30px 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .header h1 {
+            font-size: 22px;
+            color: #e91e63;
+            margin-bottom: 6px;
+        }
+        .header p {
+            font-size: 14px;
+            color: #888;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 6px;
+        }
+        .form-group label .required {
+            color: #e91e63;
+            margin-left: 2px;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            outline: none;
+            transition: border 0.2s;
+            background: #fafafa;
+        }
+        .form-group input:focus, .form-group select:focus {
+            border-color: #e91e63;
+            background: #fff;
+        }
+        .form-group input.error {
+            border-color: #f44336;
+            background: #fff5f5;
+        }
+        .form-group .hint {
+            font-size: 13px;
+            color: #aaa;
+            margin-top: 4px;
+        }
+        .form-group .error-msg {
+            font-size: 13px;
+            color: #f44336;
+            margin-top: 4px;
+            display: none;
+        }
+
+        /* 孕周显示 */
+        .week-display {
+            background: #fce4ec;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+        .week-display .week-num {
+            font-size: 28px;
+            font-weight: 700;
+            color: #e91e63;
+        }
+        .week-display .week-label {
+            font-size: 14px;
+            color: #888;
+        }
+
+        /* 排期推荐卡片 */
+        .schedule-section {
+            margin: 20px 0 18px;
+        }
+        .schedule-section h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 12px;
+            padding-left: 4px;
+            border-left: 3px solid #e91e63;
+            padding-left: 10px;
+        }
+        .schedule-card {
+            background: #f5f5f5;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            border-left: 4px solid #e91e63;
+        }
+        .schedule-card label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .schedule-card label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #e91e63;
+            flex-shrink: 0;
+        }
+        .schedule-card .type-name {
+            font-size: 16px;
+            color: #333;
+        }
+        .schedule-card .rec-date {
+            font-size: 14px;
+            color: #e91e63;
+            margin: 4px 0 0 28px;
+        }
+        .schedule-card .rec-range {
+            font-size: 13px;
+            color: #888;
+            margin-left: 28px;
+        }
+        .schedule-card input[type="date"] {
+            margin: 6px 0 0 28px;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fff;
+            width: calc(100% - 28px);
+        }
+
+        /* 手机号 */
+        .phone-row {
+            display: flex;
+            gap: 8px;
+        }
+        .phone-row input {
+            flex: 1;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #e91e63, #ad1457);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+        .btn-submit:active { transform: scale(0.98); opacity: 0.9; }
+        .btn-submit:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+        /* 提交成功 */
+        .success {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .success .icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+        .success h2 { color: #e91e63; margin-bottom: 10px; }
+        .success p { color: #888; line-height: 1.6; }
+        .success .btn-reset {
+            margin-top: 24px;
+            padding: 12px 32px;
+            font-size: 16px;
+            color: #e91e63;
+            background: #fce4ec;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #bbb;
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .container { padding: 20px 16px; border-radius: 14px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="app">
+    <!-- 表单页面 -->
+    <div id="formPage">
+        <div class="header">
+            <h1>🏥 孕期超声检查预约</h1>
+            <p>填写信息后自动为您推荐最佳检查时间</p>
+        </div>
+
+        <!-- 姓名 -->
+        <div class="form-group">
+            <label>孕妇姓名<span class="required">*</span></label>
+            <input type="text" id="name" placeholder="请输入姓名" maxlength="20">
+            <div class="error-msg" id="nameError">请输入姓名</div>
+        </div>
+
+        <!-- 年龄 -->
+        <div class="form-group">
+            <label>年龄<span class="required">*</span></label>
+            <input type="number" id="age" placeholder="请输入年龄" min="15" max="60">
+            <div class="error-msg" id="ageError">请输入有效年龄（15-60）</div>
+        </div>
+
+        <!-- 末次月经 -->
+        <div class="form-group">
+            <label>末次月经（LMP）<span class="required">*</span></label>
+            <input type="date" id="lmp">
+            <div class="hint">选择末次月经第一天，系统将自动计算当前孕周</div>
+            <div class="error-msg" id="lmpError">请选择末次月经日期</div>
+        </div>
+
+        <!-- 孕周显示 -->
+        <div class="week-display" id="weekDisplay">
+            <div class="week-label">当前孕周</div>
+            <div class="week-num" id="weekNum">—</div>
+        </div>
+
+        <!-- 排期选择 -->
+        <div class="schedule-section">
+            <h3>请选择需要预约的检查</h3>
+
+            <div class="schedule-card">
+                <label>
+                    <input type="checkbox" id="cbBig" onchange="calcSchedule()">
+                    <span class="type-name">🔬 大排畸（系统超声筛查）</span>
+                </label>
+                <div class="rec-date" id="bigRecDate">推荐：—</div>
+                <div class="rec-range">适宜窗口：22周 ~ 24周</div>
+                <input type="date" id="bigPick" disabled>
+            </div>
+
+            <div class="schedule-card">
+                <label>
+                    <input type="checkbox" id="cbSmall" onchange="calcSchedule()">
+                    <span class="type-name">🔬 小排畸（迟发性畸形筛查）</span>
+                </label>
+                <div class="rec-date" id="smallRecDate">推荐：—</div>
+                <div class="rec-range">适宜窗口：28周 ~ 32周</div>
+                <input type="date" id="smallPick" disabled>
+            </div>
+        </div>
+
+        <!-- 手机号 -->
+        <div class="form-group">
+            <label>手机号码<span class="required">*</span></label>
+            <input type="tel" id="phone" placeholder="请输入11位手机号" maxlength="11">
+            <div class="error-msg" id="phoneError">请输入正确的11位手机号</div>
+        </div>
+
+        <!-- 备注 -->
+        <div class="form-group">
+            <label>备注（选填）</label>
+            <input type="text" id="note" placeholder="如有特殊情况请在此说明">
+        </div>
+
+        <button class="btn-submit" id="btnSubmit" onclick="submitForm()">提交预约</button>
+    </div>
+
+    <!-- 提交成功页面 -->
+    <div class="success" id="successPage">
+        <div class="icon">✅</div>
+        <h2>预约提交成功！</h2>
+        <p id="successInfo">我们会尽快与您电话确认具体检查时间<br>请保持手机畅通 📞</p>
+        <button class="btn-reset" onclick="resetForm()">继续填写</button>
+    </div>
+
+    <div class="footer">本系统仅用于预约登记，具体排期以电话通知为准</div>
+</div>
+
+<script>
+    // 计算孕周
+    function calcWeek() {
+        const lmpVal = document.getElementById('lmp').value;
+        const weekNum = document.getElementById('weekNum');
+
+        if (!lmpVal) {
+            weekNum.textContent = '—';
+            return null;
+        }
+
+        const lmp = new Date(lmpVal);
+        const now = new Date();
+        const diffMs = now - lmp;
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+        if (diffDays < 0) {
+            weekNum.textContent = '日期有误';
+            return null;
+        }
+
+        const weeks = Math.floor(diffDays / 7);
+        const days = diffDays % 7;
+        weekNum.textContent = weeks + '周+' + days + '天  (' + diffDays + '天)';
+        weekNum.style.color = weeks >= 40 ? '#f44336' : '#e91e63';
+
+        return diffDays;
+    }
+
+    // 计算推荐日期
+    function calcSchedule() {
+        const diffDays = calcWeek();
+        if (diffDays === null) return;
+
+        const lmpVal = document.getElementById('lmp').value;
+        const lmp = new Date(lmpVal);
+
+        // 大排畸：22周~24周 → 154~168天 → 推荐中间值23周=161天
+        const bigMid = new Date(lmp);
+        bigMid.setDate(bigMid.getDate() + 161);
+        const bigStart = new Date(lmp);
+        bigStart.setDate(bigStart.getDate() + 154);
+        const bigEnd = new Date(lmp);
+        bigEnd.setDate(bigEnd.getDate() + 168);
+
+        // 小排畸：28周~32周 → 196~224天 → 推荐中间值30周=210天
+        const smallMid = new Date(lmp);
+        smallMid.setDate(smallMid.getDate() + 210);
+        const smallStart = new Date(lmp);
+        smallStart.setDate(smallStart.getDate() + 196);
+        const smallEnd = new Date(lmp);
+        smallEnd.setDate(smallEnd.getDate() + 224);
+
+        // 格式化日期
+        function fmt(d) {
+            const y = d.getFullYear();
+            const m = ('0' + (d.getMonth() + 1)).slice(-2);
+            const day = ('0' + d.getDate()).slice(-2);
+            return y + '-' + m + '-' + day;
+        }
+        function fmtCN(d) {
+            return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+        }
+
+        // 显示推荐日期
+        document.getElementById('bigRecDate').textContent = '推荐：' + fmtCN(bigMid) + '（孕23周）';
+        document.getElementById('smallRecDate').textContent = '推荐：' + fmtCN(smallMid) + '（孕30周）';
+
+        // 设置日期选择器的范围
+        const bigPick = document.getElementById('bigPick');
+        bigPick.min = fmt(bigStart);
+        bigPick.max = fmt(bigEnd);
+        bigPick.value = fmt(bigMid);
+
+        const smallPick = document.getElementById('smallPick');
+        smallPick.min = fmt(smallStart);
+        smallPick.max = fmt(smallEnd);
+        smallPick.value = fmt(smallMid);
+
+        // 复选框联动
+        bigPick.disabled = !document.getElementById('cbBig').checked;
+        smallPick.disabled = !document.getElementById('cbSmall').checked;
+        if (!document.getElementById('cbBig').checked) bigPick.value = '';
+        if (!document.getElementById('cbSmall').checked) smallPick.value = '';
+    }
+
+    // LMP变化时自动计算
+    document.getElementById('lmp').addEventListener('change', calcSchedule);
+
+    // 手机号格式化限制
+    document.getElementById('phone').addEventListener('input', function() {
+        this.value = this.value.replace(/[^0-9]/g, '');
+    });
+
+    // 表单验证
+    function validate() {
+        let valid = true;
+
+        const name = document.getElementById('name').value.trim();
+        if (!name) {
+            document.getElementById('name').classList.add('error');
+            document.getElementById('nameError').style.display = 'block';
+            valid = false;
+        } else {
+            document.getElementById('name').classList.remove('error');
+            document.getElementById('nameError').style.display = 'none';
+        }
+
+        const age = parseInt(document.getElementById('age').value);
+        if (!age || age < 15 || age > 60 || isNaN(age)) {
+            document.getElementById('age').classList.add('error');
+            document.getElementById('ageError').style.display = 'block';
+            valid = false;
+        } else {
+            document.getElementById('age').classList.remove('error');
+            document.getElementById('ageError').style.display = 'none';
+        }
+
+        const lmp = document.getElementById('lmp').value;
+        if (!lmp) {
+            document.getElementById('lmp').classList.add('error');
+            document.getElementById('lmpError').style.display = 'block';
+            valid = false;
+        } else {
+            document.getElementById('lmp').classList.remove('error');
+            document.getElementById('lmpError').style.display = 'none';
+        }
+
+        const phone = document.getElementById('phone').value.trim();
+        if (!phone || !/^1\d{10}$/.test(phone)) {
+            document.getElementById('phone').classList.add('error');
+            document.getElementById('phoneError').style.display = 'block';
+            valid = false;
+        } else {
+            document.getElementById('phone').classList.remove('error');
+            document.getElementById('phoneError').style.display = 'none';
+        }
+
+        const cbBig = document.getElementById('cbBig').checked;
+        const cbSmall = document.getElementById('cbSmall').checked;
+        if (!cbBig && !cbSmall) {
+            alert('请至少选择一项检查类型（大排畸/小排畸）');
+            valid = false;
+        }
+
+        return valid;
+    }
+
+    // 提交
+    function submitForm() {
+        if (!validate()) return;
+
+        // 收集数据
+        const data = {
+            name: document.getElementById('name').value.trim(),
+            age: document.getElementById('age').value,
+            lmp: document.getElementById('lmp').value,
+            phone: document.getElementById('phone').value.trim(),
+            note: document.getElementById('note').value.trim(),
+            big: document.getElementById('cbBig').checked ? document.getElementById('bigPick').value : '',
+            small: document.getElementById('cbSmall').checked ? document.getElementById('smallPick').value : '',
+            submitTime: new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
+        };
+
+        // 显示提交中状态
+        const btn = document.getElementById('btnSubmit');
+        btn.textContent = '提交中...';
+        btn.disabled = true;
+
+        // 提交到后端（这里用 localStorage 模拟存储 + 静默失败不打扰用户）
+        try {
+            const existing = JSON.parse(localStorage.getItem('ultrasound_bookings') || '[]');
+            existing.push(data);
+            localStorage.setItem('ultrasound_bookings', JSON.stringify(existing));
+        } catch(e) {
+            // 忽略存储错误
+        }
+
+        // 显示成功页
+        const info = [];
+        if (data.big) info.push('大排畸：' + data.big);
+        if (data.small) info.push('小排畸：' + data.small);
+        document.getElementById('successInfo').innerHTML =
+            '👤 ' + data.name + '，您好！<br>' +
+            info.join('<br>') + '<br><br>' +
+            '我们会尽快与您电话确认具体检查时间<br>请保持手机畅通 📞';
+
+        document.getElementById('formPage').style.display = 'none';
+        document.getElementById('successPage').style.display = 'block';
+
+        // 恢复按钮
+        btn.textContent = '提交预约';
+        btn.disabled = false;
+    }
+
+    function resetForm() {
+        document.getElementById('formPage').style.display = 'block';
+        document.getElementById('successPage').style.display = 'none';
+        document.getElementById('name').value = '';
+        document.getElementById('age').value = '';
+        document.getElementById('lmp').value = '';
+        document.getElementById('phone').value = '';
+        document.getElementById('note').value = '';
+        document.getElementById('cbBig').checked = false;
+        document.getElementById('cbSmall').checked = false;
+        document.getElementById('bigPick').value = '';
+        document.getElementById('smallPick').value = '';
+        document.getElementById('bigPick').disabled = true;
+        document.getElementById('smallPick').disabled = true;
+        document.getElementById('weekNum').textContent = '—';
+        document.getElementById('bigRecDate').textContent = '推荐：—';
+        document.getElementById('smallRecDate').textContent = '推荐：—';
+    }
+</script>
+</body>
+</html>
