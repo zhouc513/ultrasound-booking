@@ -199,6 +199,103 @@
             cursor: pointer;
         }
 
+        /* 管理面板 - 导出数据 */
+        .admin-section {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        .admin-toggle {
+            display: block;
+            width: 100%;
+            text-align: center;
+            padding: 10px;
+            font-size: 13px;
+            color: #aaa;
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .admin-toggle:hover { color: #e91e63; }
+        .admin-panel {
+            display: none;
+            margin-top: 12px;
+        }
+        .admin-panel.show { display: block; }
+        .admin-panel h3 {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 10px;
+            border-left: 3px solid #e91e63;
+            padding-left: 10px;
+        }
+        .admin-stats {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+        .admin-stats span { color: #e91e63; font-weight: 600; }
+        .btn-export {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #43a047, #2e7d32);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-export:active { transform: scale(0.97); opacity: 0.9; }
+        .btn-clear {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #f44336;
+            background: #ffebee;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-left: 8px;
+        }
+        .btn-clear:active { transform: scale(0.97); opacity: 0.9; }
+        .admin-table {
+            width: 100%;
+            margin-top: 12px;
+            font-size: 12px;
+            border-collapse: collapse;
+        }
+        .admin-table th {
+            background: #fce4ec;
+            padding: 6px 4px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        .admin-table td {
+            padding: 5px 4px;
+            border-bottom: 1px solid #f0f0f0;
+            max-width: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .admin-table-wrap {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+
         /* 页脚 */
         .footer {
             text-align: center;
@@ -297,6 +394,30 @@
         <h2>预约提交成功！</h2>
         <p id="successInfo">我们会尽快与您电话确认具体检查时间<br>请保持手机畅通 📞</p>
         <button class="btn-reset" onclick="resetForm()">继续填写</button>
+    </div>
+
+    <!-- 管理面板（仅管理员可见） -->
+    <div class="admin-section">
+        <button class="admin-toggle" onclick="toggleAdmin()">🔐 管理员导出数据</button>
+        <div class="admin-panel" id="adminPanel">
+            <h3>📊 预约数据管理</h3>
+            <div class="admin-stats">共 <span id="dataCount">0</span> 条预约记录</div>
+            <div>
+                <button class="btn-export" onclick="exportCSV()">📥 导出 CSV</button>
+                <button class="btn-clear" onclick="clearData()">🗑️ 清空数据</button>
+            </div>
+            <div class="admin-table-wrap" id="tableWrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>姓名</th><th>年龄</th><th>末次月经</th><th>大排畸</th><th>小排畸</th><th>电话</th><th>提交时间</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTable"></tbody>
+                </table>
+            </div>
+            <div style="margin-top:8px;font-size:12px;color:#aaa;">💡 数据存储在本地浏览器，清除缓存会丢失</div>
+        </div>
     </div>
 
     <div class="footer">本系统仅用于预约登记，具体排期以电话通知为准</div>
@@ -514,6 +635,75 @@
         document.getElementById('weekNum').textContent = '—';
         document.getElementById('bigRecDate').textContent = '推荐：—';
         document.getElementById('smallRecDate').textContent = '推荐：—';
+        // 刷新管理面板
+        refreshAdmin();
+    }
+
+    // ====== 管理员数据导出功能 ======
+    function toggleAdmin() {
+        const panel = document.getElementById('adminPanel');
+        panel.classList.toggle('show');
+        if (panel.classList.contains('show')) {
+            refreshAdmin();
+        }
+    }
+
+    function getData() {
+        try {
+            return JSON.parse(localStorage.getItem('ultrasound_bookings') || '[]');
+        } catch(e) {
+            return [];
+        }
+    }
+
+    function refreshAdmin() {
+        const data = getData();
+        document.getElementById('dataCount').textContent = data.length;
+        const tbody = document.getElementById('dataTable');
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#aaa;padding:20px;">暂无数据</td></tr>';
+            return;
+        }
+        tbody.innerHTML = data.map(r => 
+            '<tr><td>' + (r.name||'') + '</td><td>' + (r.age||'') + '</td><td>' + (r.lmp||'') + 
+            '</td><td>' + (r.big||'-') + '</td><td>' + (r.small||'-') + '</td><td>' + (r.phone||'') + 
+            '</td><td>' + (r.submitTime||'') + '</td></tr>'
+        ).join('');
+    }
+
+    function exportCSV() {
+        const data = getData();
+        if (!data.length) {
+            alert('暂无预约数据');
+            return;
+        }
+        const keys = ['name','age','lmp','big','small','phone','note','submitTime'];
+        const headers = ['姓名','年龄','末次月经','大排畸日期','小排畸日期','手机号','备注','提交时间'];
+        const csv = [headers.join(','), ...data.map(r => keys.map(k => {
+            let v = (r[k] || '').toString();
+            // 如果含逗号或引号，用引号包裹
+            if (v.includes(',') || v.includes('"') || v.includes('\n')) {
+                v = '"' + v.replace(/"/g, '""') + '"';
+            }
+            return v;
+        }).join(','))].join('\n');
+        
+        const a = document.createElement('a');
+        a.href = 'data:text/csv;charset=utf-8,\ufeff' + encodeURIComponent(csv);
+        a.download = '超声预约数据_' + new Date().toISOString().slice(0,10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    function clearData() {
+        const data = getData();
+        if (!data.length) return;
+        if (!confirm('确定要清空所有 ' + data.length + ' 条预约数据吗？此操作不可恢复！')) return;
+        if (!confirm('再次确认：是否清空全部数据？')) return;
+        localStorage.removeItem('ultrasound_bookings');
+        refreshAdmin();
+        alert('数据已清空');
     }
 </script>
 </body>
